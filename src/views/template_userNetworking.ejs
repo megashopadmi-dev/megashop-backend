@@ -1,0 +1,209 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Template User Networking</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Rancho&effect=shadow-multiple">
+    <style type="text/css">
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300&display=swap');
+        body {
+            Margin: 0;
+            padding: 0;
+            background-color: #f6f9fc;
+        }
+        
+        table {
+            border-spacing: 0;
+        }
+        
+        .wrapper {
+            width: 100%;
+            table-layout: fixed;
+            background-color: #f6f9fc;
+            padding-bottom: 40px;
+        }
+        
+        .webkit {
+            max-width: 600px;
+            background-color: #ffffff;
+        }
+        
+        .outer {
+            margin: 0 auto;
+            width: 100%;
+            max-width: 600px;
+            border-spacing: 0;
+            font-family: sans-serif;
+            color: #4a4a4a;
+        }
+        
+        .three-colums {
+            text-align: center;
+            font-size: 0;
+            padding-top: 30px;
+            padding-bottom: 30px;
+        }
+        
+        .three-colums .column {
+            width: 100%;
+            max-width: 200px;
+            display: inline-block;
+            vertical-align: top;
+        }
+        
+        .padding {
+            padding: 15px;
+        }
+        
+        .three-colums .content {
+            font-size: 15px;
+            line-height: 20px;
+        }
+        
+        a {
+            text-decoration: none;
+            color: #2b4ba3;
+            font-size: 16px;
+        }
+        
+        td {
+            padding: 0;
+        }
+        
+        img {
+            border: 0;
+        }
+        
+        @media screen and (max-width: 600px) {
+            img.third-img-last {
+                width: 200px!important;
+                max-width: 200px!important;
+            }
+            .padding {
+                padding-right: 0!important;
+                padding-left: 0!important;
+            }
+        }
+        
+        @media screen and (max-width: 400px) {
+            img.third-img {
+                width: 200px!important;
+                max-width: 200px!important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <center class="wrapper">
+        <div class="class">
+            <table class="outer" align="center">
+                <tr>
+                    <td>
+                        <table width="100%">
+                            <tr style="background-color: #388CDA; padding: 10px; text-align: center; ">
+                                <td>
+                                    <a href="http://megashop.click/"><img src="http://megashop.click/megashop-logo.png" alt="Logo" width="180" title="Logo"></a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <a href="#"><img src="https://res.cloudinary.com/megashop/image/upload/v1643748043/banners/smwpqqptscx6nva8cyyn.jpg" alt="Banner" width="600" style="max-width: 100%;"></a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <table width="100%">
+                            <tr>
+                                <td class="three-colums" style="background-color: #efefef;">
+
+                                    <table class="column">
+                                        <tr>
+                                            <td class="padding">
+                                                <table class="content">
+                                                    <tr>
+                                                        <td>
+                                                            <a href="#"><img class="third-img" src="https://cdn-icons-png.flaticon.com/512/998/998427.png" alt="watch" width="100" style="max-width: 150px;"></a>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="padding: 10px; text-align: left; font-family: 'Montserrat', sans-serif;">
+                                                            <p style="font-size: 17px; font-weight: bold;text-align: center;">Credenciales Usuario:</p>
+                                                            <p><strong>Email: </strong>
+                                                                <%= email%>
+                                                            </p>
+                                                            <p><strong>Nombre: </strong>
+                                                                <%= user_firstname%>
+                                                            </p>
+                                                            <p><strong>Apellido: </strong>
+                                                                <%= user_lastname%>
+                                                            </p>
+                                                            <p><strong>Contraseña: </strong>
+                                                                <%= password%>
+                                                            </p>
+                                                            <a style="font-size: 32px;" href="https://megashop.click/auth/login" target="_blank"><strong>Acceder</strong></a>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <table width="100%">
+                            <tr>
+                                <td style="background-color: #388CDA; padding: 15px; text-align: center; font-family: 'Montserrat', sans-serif;">
+                                    <p font-size="16px" ; color="#ffffff" ; margin-bottom="13px"><strong>Conectate con nosotros:</strong></p>
+                                    <a href="https://www.facebook.com/"><img src="http://megashop.click/social/facebook.png" alt="facebook" width="30px"></a>
+                                    <a href="https://www.instagram.com/?hl=es-la"><img src="http://megashop.click/social/instagram.png" alt="instagram" width="30px"></a>
+                                    <a href="https://www.kwai.com/es"><img src="http://megashop.click/social/kwai.png" alt="Kwai" width="30px"></a>
+                                    <a href="https://twitter.com/?lang=es"><img src="http://megashop.click/social/twitter.png" alt="twitter" width="30px"></a>
+                                    <a href="https://www.youtube.com/"><img src="http://megashop.click/social/youtube.png" alt="youtube" width="30px"></a>
+                                    <a href="https://www.tiktok.com/es/"><img src="http://megashop.click/social/tiktok.png" alt="tiktok" width="30px"></a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color: #efefef;">
+                        <table width="100%">
+                            <tr>
+                                <td style="padding: 20px; text-align: center; padding-bottom: 10px; font-family: 'Montserrat', sans-serif; font-size: 15px;">
+                                    <p style="margin-bottom: 18px;">Miguel Riofrio entre Bolivar y Bernardo Valdivieso</p>
+                                    <p><a href="mailto:soporte@megashop.com">soporte@megashop.com</a></p>
+                                    <p><a href="tel:+598 979683449">+598 979683449</a></p>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td height="20px" style="background-color: #388CDA; text-align: center;">
+                                    <a href="#"><img src="http://megashop.click/megashop-logo.png" alt="Logo" width="160px"></a>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </td>
+                </tr>
+
+            </table>
+        </div>
+    </center>
+</body>
+
+</html>

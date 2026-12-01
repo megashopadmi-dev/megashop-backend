@@ -1,0 +1,51 @@
+{
+  "name": "megashop-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "serve": "node src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "apollo-server-express": "^3.3.0",
+    "axios": "^0.24.0",
+    "config": "^3.3.6",
+    "cors": "^2.8.5",
+    "dayjs": "^1.10.7",
+    "dotenv": "^10.0.0",
+    "ejs": "^3.1.6",
+    "express": "^4.17.1",
+    "express-validator": "^6.13.0",
+    "firebase-admin": "^9.12.0",
+    "generate-password": "^1.7.0",
+    "graphql": "^15.6.0",
+    "mongoose": "^6.0.7",
+    "mongoose-paginate-v2": "^1.4.2",
+    "node-cron": "^3.0.0",
+    "node-url-shortener": "^2.0.0",
+    "nodemailer": "^6.10.1",
+    "qrcode": "^1.4.4",
+    "sib-api-v3-sdk": "^8.2.1",
+    "slugify": "^1.6.0",
+    "swagger-jsdoc": "^6.1.0",
+    "swagger-ui-express": "^4.1.6",
+    "uuid": "^8.3.2",
+    "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.13"
+  },
+  "allowScripts": {
+    "@apollo/protobufjs@1.2.7": true,
+    "@apollo/protobufjs@1.2.6": true,
+    "protobufjs@7.5.3": true,
+    "protobufjs@6.11.3": true,
+    "protobufjs@6.11.4": true,
+    "@firebase/util@1.5.2": true,
+    "@firebase/util@1.12.1": true
+  }
+}
