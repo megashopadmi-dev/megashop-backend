@@ -26,6 +26,10 @@ const alliesSchema = new Schema(
     facebook: { type: String, default: "" },
     instagram: { type: String, default: "" },
     whatsapp: { type: String, default: "" },
+    tiktok: { type: String, default: "" },
+    website: { type: String, default: "" },
+    description: { type: String, default: "", maxlength: 600 },
+    schedule: { type: String, default: "", maxlength: 200 },
     state: { type: Boolean, default: true },
   },
   {

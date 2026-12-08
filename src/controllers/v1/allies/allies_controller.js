@@ -9,6 +9,32 @@ const { validationResult } = require("express-validator");
 
 const ObjectId = require("mongodb").ObjectId;
 
+
+const EDITABLE_FIELDS = [
+  "name",
+  "category",
+  "imageProfile",
+  "imageCover",
+  "facebook",
+  "instagram",
+  "tiktok",
+  "website",
+  "whatsapp",
+  "direction",
+  "description",
+  "schedule",
+];
+
+const pickEditable = (body) => {
+  const data = {};
+  EDITABLE_FIELDS.forEach((key) => {
+    if (body[key] !== undefined && body[key] !== null) {
+      data[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+    }
+  });
+  return data;
+};
+
 const createAllies = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -27,7 +53,11 @@ const createAllies = async (req, res) => {
       whatsapp,
       state,
       direction,
-      location,
+      location = [],
+      tiktok,
+      website,
+      description,
+      schedule,
     } = req.body;
 
     const allies = await Allies.create({
@@ -41,6 +71,10 @@ const createAllies = async (req, res) => {
       whatsapp,
       state,
       direction,
+      tiktok,
+      website,
+      description,
+      schedule,
     });
 
     const idLocations = await Promise.all(
@@ -137,7 +171,18 @@ const getOneAdmin = async (req, res) => {
     const { id } = req.params;
     const allies = await Allies.findOne({
       _id: id,
-    }).populate("location", { createdAt: 0, updatedAt: 0 });
+    })
+      .populate("location", { createdAt: 0, updatedAt: 0 })
+      .populate("category", { createdAt: 0, updatedAt: 0 })
+      .populate("user", {
+        name: 1,
+        lastName: 1,
+        email: 1,
+        phone: 1,
+        cedula: 1,
+        city: 1,
+        province: 1,
+      });
     res.send({ status: "OK", data: allies });
   } catch (error) {
     console.log("error: ", error);
@@ -168,46 +213,50 @@ const getOneByUser = async (req, res) => {
   }
 };
 
+// El aliado edita su propia ficha; el administrador puede editar cualquiera.
 const updateAllies = async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      console.log(errors);
       return res.status(400).json({ errors: errors.array() });
     }
     const { id } = req.params;
-    const {
-      name,
-      category,
-      imageProfile,
-      imageCover,
-      facebook,
-      instagram,
-      whatsapp,
-      direction,
-    } = req.body;
-    const allies = await Allies.findOneAndUpdate(
-      {
-        _id: id,
-      },
-      {
-        name,
-        category,
-        imageProfile,
-        imageCover,
-        facebook,
-        instagram,
-        whatsapp,
-        direction,
+    const allies = await Allies.findById(id);
+    if (!allies) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Aliado no encontrado" });
+    }
+    if (!req.isAdmin) {
+      const owner = await User.findOne({ uid: req.user && req.user.uid });
+      if (!owner || String(owner._id) !== String(allies.user)) {
+        return res.status(403).send({
+          status: "ERROR",
+          message: "No puede editar el perfil de otro aliado",
+        });
       }
-    );
-    res
-      .status(200)
-      .send({ status: "OK", message: "Ally successfully updated" });
+    }
+    const data = pickEditable(req.body);
+    const updated = await Allies.findByIdAndUpdate(id, data, {
+      new: true,
+      runValidators: true,
+    });
+    res.status(200).send({
+      status: "OK",
+      message: "Perfil del aliado actualizado",
+      data: updated,
+    });
   } catch (error) {
     console.log("error: ", error);
-    res.status(500).send({ status: "ERROR", message: "Error updating allied" });
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al actualizar el aliado" });
   }
+};
+
+const updateAlliesAdmin = (req, res, next) => {
+  req.isAdmin = true;
+  return updateAllies(req, res, next);
 };
 
 const updateState = async (req, res) => {
@@ -276,6 +325,7 @@ module.exports = {
   getOneAdmin,
   getOneByUser,
   updateAllies,
+  updateAlliesAdmin,
   updateState,
   deleteAllies,
 };

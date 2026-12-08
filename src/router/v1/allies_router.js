@@ -66,28 +66,33 @@ router.put(
   "/update/:id",
   [checkIfAuthenticated, checkIfAliado],
   [
-    body("name").not().isEmpty().withMessage("name field is required"),
-    body("category").not().isEmpty().withMessage("category field is required"),
-    body("imageProfile")
-      .not()
-      .isEmpty()
-      .withMessage("imageProfile field is required"),
-    body("imageCover")
-      .not()
-      .isEmpty()
-      .withMessage("imageCover field is required"),
-    body("facebook").not().isEmpty().withMessage("facebook field is required"),
-    body("instagram")
-      .not()
-      .isEmpty()
-      .withMessage("instagram field is required"),
-    body("whatsapp").not().isEmpty().withMessage("twitter field is required"),
-    body("direction")
-      .not()
-      .isEmpty()
-      .withMessage("direction field is required"),
+    body("name").not().isEmpty().withMessage("El nombre es requerido"),
+    body("category")
+      .isMongoId()
+      .withMessage("Seleccione una categoría válida"),
+    body("description")
+      .optional()
+      .isLength({ max: 600 })
+      .withMessage("La descripción admite máximo 600 caracteres"),
   ],
   allies_controller.updateAllies
+);
+
+router.put(
+  "/updateAdmin/:id",
+  [checkIfAuthenticated, checkIfAdmin],
+  [
+    body("name").optional().not().isEmpty().withMessage("El nombre es requerido"),
+    body("category")
+      .optional()
+      .isMongoId()
+      .withMessage("Seleccione una categoría válida"),
+    body("description")
+      .optional()
+      .isLength({ max: 600 })
+      .withMessage("La descripción admite máximo 600 caracteres"),
+  ],
+  allies_controller.updateAlliesAdmin
 );
 
 router.put(
