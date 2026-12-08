@@ -222,8 +222,10 @@ const createOrder = async (req, res) => {
           data: order,
         });
       } else if (
-        userOrder.role == "cliente" ||
-        userOrder.role == "administrador"
+        // Precio PVP: el mismo que cobra el carrito a estos roles
+        ["cliente", "distribuidor", "admin", "administrador"].includes(
+          userOrder.role
+        )
       ) {
         const listProducts = [];
         for (const product of products) {
