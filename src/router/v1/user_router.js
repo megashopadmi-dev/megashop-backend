@@ -10,6 +10,18 @@ const router = express.Router();
 
 router.get("/me", checkIfAuthenticated, userController.user);
 
+// Cambia la foto de perfil del usuario que tiene la sesión iniciada
+router.put(
+  "/me/photo",
+  checkIfAuthenticated,
+  [
+    body("imageProfile")
+      .isURL({ protocols: ["https"], require_protocol: true })
+      .withMessage("imageProfile debe ser una URL https"),
+  ],
+  userController.updateMyPhoto
+);
+
 router.post(
   "/createAdmin",
   [

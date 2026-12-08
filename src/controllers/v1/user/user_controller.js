@@ -607,6 +607,46 @@ const getUserProfile = async (req, res) => {
   }
 };
 
+// Actualiza solo la foto del usuario autenticado (no se puede tocar a otros)
+const updateMyPhoto = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { imageProfile } = req.body;
+    if (!imageProfile.startsWith("https://res.cloudinary.com/")) {
+      return res
+        .status(400)
+        .send({ status: "ERROR", message: "La imagen debe subirse a Cloudinary" });
+    }
+
+    const user = await User.findOneAndUpdate(
+      { uid: req.user.uid },
+      { imageProfile },
+      { new: true }
+    );
+    if (user === null) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Usuario no encontrado" });
+    }
+
+    await admin.auth().updateUser(user.uid, { photoURL: imageProfile });
+
+    res.send({
+      status: "OK",
+      message: "Foto de perfil actualizada",
+      data: { imageProfile: user.imageProfile },
+    });
+  } catch (error) {
+    console.log("error: ", error);
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al actualizar la foto" });
+  }
+};
+
 const updateUser = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -748,6 +788,7 @@ module.exports = {
   getOneUser,
   deleteUser,
   updateUser,
+  updateMyPhoto,
   createAdmin,
   deleteUserAlly,
 };
