@@ -1,4 +1,5 @@
 const CategoryAllies = require("../../../mongo/models/categoryAllies");
+const Allies = require("../../../mongo/models/allies");
 const { validationResult } = require("express-validator");
 
 const createCategoryAllies = async (req, res) => {
@@ -134,6 +135,14 @@ const updateCategory = async (req, res) => {
 const deleteCategory = async (req, res) => {
   try {
     const { id } = req.params;
+    // No dejar aliados huérfanos: primero hay que moverlos de categoría
+    const alliesCount = await Allies.countDocuments({ category: id });
+    if (alliesCount > 0) {
+      return res.status(409).send({
+        status: "ERROR",
+        message: `La categoría tiene ${alliesCount} aliado(s). Muévalos a otra categoría antes de eliminarla.`,
+      });
+    }
     const category = await CategoryAllies.deleteOne({
       _id: id,
     });
