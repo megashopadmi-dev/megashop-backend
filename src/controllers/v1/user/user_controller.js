@@ -726,95 +726,63 @@ const updateUser = async (req, res) => {
   }
 };
 
-const deleteUser = async (req, res) => {
+// Elimina un usuario de cualquier rol: su cuenta en Firebase (si existe),
+// su ficha de aliado con locales y productos (si la tiene) y el registro.
+// Si la cuenta de Firebase ya no existe, igual se limpia la base de datos.
+const removeUserCompletely = async (req, res) => {
   try {
     const { idUser } = req.params;
-
-    const user = await User.findOne({
-      _id: idUser,
-    });
-
-    if (user !== null) {
-      //Delete user Firebase
-      await admin.auth().deleteUser(user.uid);
-
-      //Delete user DB
-      const userDB = await User.deleteOne({
-        _id: idUser,
-      });
-      res.send({ status: "OK", message: "User saccessfull found" });
-    } else {
-      res.send({ status: "OK", data: {}, message: "User not found" });
+    if (!mongoose.Types.ObjectId.isValid(idUser)) {
+      return res
+        .status(400)
+        .send({ status: "ERROR", message: "Identificador de usuario inválido" });
     }
-  } catch (error) {
-    console.log(error);
-    res.status(500).send({ status: "ERROR", message: "Error deleting user" });
-  }
-};
+    const user = await User.findById(idUser);
+    if (!user) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "El usuario no existe" });
+    }
+    if (req.user && req.user.uid && req.user.uid === user.uid) {
+      return res
+        .status(400)
+        .send({ status: "ERROR", message: "No puede eliminar su propia cuenta" });
+    }
 
-const deleteUserAlly = async (req, res) => {
-  try {
-    const { idUser } = req.params;
-    const user = await User.findOne({
-      _id: idUser,
-    });
-    if (user !== null) {
-      const alliesUser = await Allies.find({
-        user: idUser,
-      });
+    // Ficha(s) de aliado con sus locales y productos
+    const allies = await Allies.find({ user: user._id }, { _id: 1 });
+    if (allies.length) {
+      const ids = allies.map((a) => a._id);
+      await Location.deleteMany({ allies: { $in: ids } });
+      await Product.deleteMany({ allies: { $in: ids } });
+      await Allies.deleteMany({ _id: { $in: ids } });
+    }
 
-      if (alliesUser.length > 0) {
-        //Delete establishment alido by ID
-        const allies = await Allies.findOneAndDelete({
-          user: idUser,
-        });
-        //If establishment aliado delete saccesfull
-        if (allies !== null) {
-          //Delete locations referring to the aliado by ID
-          const location = await Location.deleteMany({
-            allies: allies._id,
-          });
-          //Delete products referring to the aliado by ID
-          const product = await Product.deleteMany({
-            allies: allies._id,
-          });
-
-          //Delete user firebase auth
-          await admin.auth().deleteUser(user.uid);
-
-          //Delete user DB
-          await User.deleteOne({
-            _id: idUser,
-          });
-          res.send({ status: "OK", message: "User saccessfull deleted" });
-        } else {
-          res
-            .status(400)
-            .send({ status: "ERROR", message: "Establishment not found" });
-        }
-      } else {
-        // no tiene establecimiento eliminar directo
-        //Delete user Firebase
-        console.log("eliminar directo", user.uid);
+    // Cuenta de acceso en Firebase
+    if (user.uid) {
+      try {
         await admin.auth().deleteUser(user.uid);
-        //Delete user DB
-        const userDB = await User.deleteOne({
-          _id: idUser,
-        });
-        res
-          .status(200)
-          .send({ status: "OK", message: "User saccessfull deleted" });
+      } catch (error) {
+        if (error.code !== "auth/user-not-found") throw error;
       }
-    } else {
-      res.status(400).send({ status: "ERROR", message: "User not found" });
     }
+
+    await User.deleteOne({ _id: user._id });
+    res.send({
+      status: "OK",
+      message: `Usuario ${user.name} ${user.lastName || ""} eliminado correctamente`.trim(),
+    });
   } catch (error) {
-    console.log("error: ", error);
-    res
-      .status(500)
-      .send({ status: "ERROR", message: "Error deleting user ally" });
+    console.log("delete user error:", error);
+    res.status(500).send({
+      status: "ERROR",
+      message: "No se pudo eliminar el usuario: " + (error.message || "error"),
+    });
   }
 };
+
+const deleteUser = removeUserCompletely;
+const deleteUserAlly = removeUserCompletely;
 
 module.exports = {
   user,
