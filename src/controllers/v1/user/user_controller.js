@@ -2,6 +2,8 @@ const Allies = require("../../../mongo/models/allies");
 const Location = require("../../../mongo/models/location");
 const Product = require("../../../mongo/models/product_allies");
 const User = require("../../../mongo/models/user");
+const CategoryAllies = require("../../../mongo/models/categoryAllies");
+const mongoose = require("mongoose");
 const admin = require("../../../libs/firebase");
 const { validationResult } = require("express-validator");
 const axios = require("axios");
@@ -53,6 +55,135 @@ const user = async (req, res) => {
     }
   } catch (error) {
     console.log("error", error);
+  }
+};
+
+const FIREBASE_ERRORS = {
+  "auth/email-already-exists":
+    "El correo proporcionado ya está siendo utilizado por otro usuario",
+  "auth/invalid-email": "Correo inválido, ingrese un correo válido",
+  "auth/invalid-phone-number":
+    "El número telefónico es incorrecto, por favor verifique el número ingresado",
+  "auth/phone-number-already-exists":
+    "Otro usuario ya utiliza el número proporcionado, ingrese otro número de teléfono.",
+};
+
+// Crea la cuenta de un aliado (Firebase + usuario) y su ficha en la categoría
+// elegida. Si algo falla a mitad de camino, deshace lo creado para que se
+// pueda volver a intentar con los mismos datos.
+const createAliado = async (req, res) => {
+  const {
+    email,
+    phone,
+    name,
+    lastName,
+    cedula,
+    province,
+    city,
+    category,
+    businessName,
+  } = req.body;
+
+  if (!category || !mongoose.Types.ObjectId.isValid(category)) {
+    return res
+      .status(400)
+      .json({ message: "Seleccione la categoría del aliado" });
+  }
+  const categoryDB = await CategoryAllies.findById(category);
+  if (!categoryDB) {
+    return res
+      .status(400)
+      .json({ message: "La categoría seleccionada no existe" });
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (await User.exists({ email: normalizedEmail })) {
+    return res
+      .status(400)
+      .json({ message: FIREBASE_ERRORS["auth/email-already-exists"] });
+  }
+
+  const randomPassword = generator.generate({ length: 8, numbers: true });
+  let record = null;
+  let userDB = null;
+  try {
+    record = await admin.auth().createUser({
+      email: normalizedEmail,
+      emailVerified: false,
+      phoneNumber: phone,
+      password: randomPassword,
+      displayName: `${name} ${lastName}`,
+    });
+    await admin.auth().setCustomUserClaims(record.uid, { aliado: true });
+
+    const qr = await QRCode.toDataURL(
+      `https://megashop.click/profile/${record.uid}`,
+      { errorCorrectionLevel: "M", margin: 1 }
+    );
+
+    userDB = await User.create({
+      uid: record.uid,
+      email: normalizedEmail,
+      name,
+      lastName,
+      cedula,
+      phone,
+      province,
+      city,
+      role: "aliado",
+      qr,
+    });
+
+    await Allies.create({
+      user: userDB._id,
+      category: categoryDB._id,
+      name: (businessName && String(businessName).trim()) || `${name} ${lastName}`,
+      direction: `${city}, ${province}`,
+      whatsapp: String(phone).replace(/\D/g, "").replace(/^593/, ""),
+      state: true,
+    });
+  } catch (error) {
+    console.log("createAliado error:", error);
+    // Deshacer lo que se alcanzó a crear
+    if (userDB) await User.deleteOne({ _id: userDB._id }).catch(() => {});
+    if (record) await admin.auth().deleteUser(record.uid).catch(() => {});
+    return res.status(400).json({
+      message:
+        FIREBASE_ERRORS[error.code] ||
+        error.message ||
+        "No se pudo crear el aliado",
+    });
+  }
+
+  // La cuenta ya existe: el correo es un aviso, no debe hacer fallar el alta
+  try {
+    const html = await ejs.renderFile(
+      path.join(__dirname, "../../../views/template_userNetworking.ejs"),
+      {
+        user_firstname: userDB.name,
+        user_lastname: userDB.lastName,
+        email: userDB.email,
+        password: randomPassword,
+      }
+    );
+    await transporter.sendMail({
+      from: '"MEGASHOP" <megashopecuador@gmail.com>',
+      to: userDB.email,
+      subject: "Credenciales de acceso Aliado Megashop",
+      html,
+      cc: "megashopecuador@gmail.com",
+    });
+    return res.send({
+      status: "OK",
+      message: `Aliado creado en ${categoryDB.name}. Se envió la contraseña a ${userDB.email}.`,
+    });
+  } catch (error) {
+    console.log("createAliado mail error:", error);
+    return res.send({
+      status: "OK",
+      emailSent: false,
+      tempPassword: randomPassword,
+      message: `Aliado creado en ${categoryDB.name}, pero no se pudo enviar el correo. Comparta esta contraseña temporal con el aliado: ${randomPassword}`,
+    });
   }
 };
 
@@ -266,102 +397,7 @@ const createUser = async (req, res) => {
           .send({ status: "user not found, email not sent", data: {} });
       }
     } else if (role == "aliado") {
-      // Generate password
-      const randomPassword = generator.generate({
-        length: 6,
-        numbers: true,
-      });
-      console.log(randomPassword);
-      // Register User Firebase
-      const alliesRecord = await admin.auth().createUser({
-        email,
-        emailVerified: false,
-        phoneNumber: phone,
-        password: randomPassword,
-        displayName: `${name} ${lastName}`,
-        photoURL: imageProfile,
-      });
-      await admin
-        .auth()
-        .setCustomUserClaims(alliesRecord.uid, { aliado: true });
-
-      // Generate qr code
-      const optsQr = {
-        errorCorrectionLevel: "M",
-        type: "terminal",
-        quality: 0.95,
-        margin: 1,
-        with: 1000,
-      };
-
-      const qrGenerate = await QRCode.toDataURL(
-        `https://megashop.click/profile/${alliesRecord.uid}`,
-        optsQr
-      );
-
-      // Create User DB
-      const userDB = await User.create({
-        uid: alliesRecord.uid,
-        email,
-        name,
-        lastName,
-        cedula,
-        phone,
-        province,
-        city,
-        role,
-        imageProfile,
-        qr: qrGenerate,
-        // username,
-      });
-
-      if (userDB !== null) {
-        ejs
-          .renderFile(
-            path.join(__dirname, "../../../views/template_userNetworking.ejs"),
-            {
-              user_firstname: `${userDB.name}`,
-              user_lastname: `${userDB.lastName}`,
-              email: `${userDB.email}`,
-              password: `${randomPassword}`,
-            }
-          )
-         .then((result) => {
-            console.log("pasooooo");
-
-            const objEmail = {
-              from: '"MEGASHOP" <megashopecuador@gmail.com>', // remitente
-              to: userDB.email, // destinatario
-              subject: "Credenciales de Acceso Usuario Networking",
-              html: result, // tu template renderizado con EJS
-              cc: "megashopecuador@gmail.com", // opcional
-            };
-
-            transporter.sendMail(
-                objEmail
-              ,
-              function (error, info) {
-                if (error) {
-                  console.log(objEmail)
-                  console.log("error:", error);
-                  return res.status(500).json({ message: error.message });
-                } else {
-                  console.log("info:", info);
-                  res.send({
-                    status: "OK",
-                    message:
-                      "Usuario Aliado creado correctamente verifique su correo electrónico",
-                  });
-                }
-              }
-            );
-          }
-        );
-      } else {
-        res
-          .status(400)
-          .send({ status: "user not found, email not send", data: {} });
-      }
+      return createAliado(req, res);
     } else if (role == "distribuidor") {
       // Generate password
       const randomPassword = generator.generate({
