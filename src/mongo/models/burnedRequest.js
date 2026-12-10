@@ -28,6 +28,8 @@ const burnedRequestSchema = new Schema(
       default: "pending",
     },
     adminNote: { type: String, default: "" },
+    // Producto creado en Burned al aprobar la solicitud
+    burned: { type: Schema.Types.ObjectId, ref: "Burner", default: null },
   },
   { timestamps: true }
 );

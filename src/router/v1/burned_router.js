@@ -35,6 +35,11 @@ router.put(
   [checkIfAuthenticated, checkIfAdmin],
   burnedRequestController.updateRequestState
 );
+router.post(
+  "/requests/:id/publish",
+  [checkIfAuthenticated, checkIfAdmin],
+  burnedRequestController.publishRequest
+);
 
 router.get("/getAll", burnedController.getAll);
 router.get(

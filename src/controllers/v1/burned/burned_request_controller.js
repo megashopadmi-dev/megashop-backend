@@ -1,5 +1,7 @@
 const BurnedRequest = require("../../../mongo/models/burnedRequest");
 const User = require("../../../mongo/models/user");
+const Burned = require("../../../mongo/models/burned");
+const Category = require("../../../mongo/models/category");
 const mailer = require("../../../libs/mailer");
 
 const TYPES = ["tecnologia", "vehiculo"];
@@ -147,4 +149,69 @@ const updateRequestState = async (req, res) => {
   }
 };
 
-module.exports = { createRequest, getMyRequests, getAllRequests, updateRequestState };
+// POST /burned/requests/:id/publish (administrador)
+// Aprueba la solicitud y crea el producto en Burned con la calificación del
+// administrador. Si ya se publicó, no se duplica.
+const publishRequest = async (req, res) => {
+  try {
+    const request = await BurnedRequest.findById(req.params.id);
+    if (!request) return res.status(404).send({ status: "ERROR", message: "Solicitud no encontrada" });
+    if (request.burned) {
+      return res.status(409).send({ status: "ERROR", message: "Esta solicitud ya fue publicada en Burned" });
+    }
+
+    const b = req.body || {};
+    const score = (v) => Math.round(Number(v));
+    const stateFisico = score(b.stateFisico);
+    const stateFunctional = score(b.stateFunctional);
+    const price = Number(b.price != null ? b.price : request.price);
+    const image = text(b.image, 500) || request.photos[0];
+    const whatsapp = text(b.whatsapp || request.whatsapp, 20).replace(/\D/g, "").replace(/^593/, "").replace(/^0/, "");
+
+    const errors = [];
+    if (!b.category || !(await Category.exists({ _id: b.category }).catch(() => null))) errors.push("Elige una categoría válida");
+    if (!(stateFisico >= 1 && stateFisico <= 10)) errors.push("Califica el estado físico del 1 al 10");
+    if (!(stateFunctional >= 1 && stateFunctional <= 10)) errors.push("Califica el estado funcional del 1 al 10");
+    if (!Number.isFinite(price) || price <= 0) errors.push("Indica un precio válido");
+    if (!image) errors.push("La solicitud no tiene fotos");
+    if (!/^\d{7,12}$/.test(whatsapp)) errors.push("WhatsApp no válido");
+    if (errors.length) return res.status(400).send({ status: "ERROR", message: errors[0], errors });
+
+    const burned = await Burned.create({
+      category: b.category,
+      name: text(b.name, 120) || request.title,
+      description: text(b.description, 2000) || request.description,
+      available: true,
+      image,
+      price: Math.round(price * 100) / 100,
+      include: text(b.include, 300) || "No especificado",
+      whatsapp,
+      stateFunctional,
+      stateFisico,
+      usageTime: text(b.usageTime, 80) || request.usageTime,
+    });
+
+    request.state = "approved";
+    request.burned = burned._id;
+    request.adminNote = "";
+    await request.save();
+
+    mailer
+      .sendMail({
+        to: request.email,
+        subject: "Tu producto ya está publicado en Megashop Burned",
+        html: `<p>Hola ${escapeHtml(request.sellerName)},</p>
+          <p>Aprobamos tu solicitud y <b>${escapeHtml(burned.name)}</b> ya está publicado en Burned
+          por ${burned.price}.</p>
+          <p>Los interesados te contactarán por WhatsApp.</p>`,
+      })
+      .catch((e) => console.log("Burned publish mail:", e.message));
+
+    return res.send({ status: "OK", message: "Producto publicado en Burned", data: request });
+  } catch (error) {
+    console.log("publishRequest:", error);
+    return res.status(500).send({ status: "ERROR", message: "No se pudo publicar el producto" });
+  }
+};
+
+module.exports = { createRequest, getMyRequests, getAllRequests, updateRequestState, publishRequest };
