@@ -196,6 +196,9 @@ const publishRequest = async (req, res) => {
       stateFunctional,
       stateFisico,
       usageTime: text(b.usageTime, 80) || request.usageTime,
+      type: request.type,
+      documentType: request.documentType,
+      documents: request.documents,
     });
 
     request.state = "approved";

@@ -19,8 +19,24 @@ const createBurned = async (req, res) => {
       stateFunctional,
       stateFisico,
       usageTime,
+      type,
+      documentType,
     } = req.body;
+    // Documentos de propiedad obligatorios (1 a 3 imágenes en Cloudinary)
+    const documents = (Array.isArray(req.body.documents) ? req.body.documents : [])
+      .map((u) => String(u || "").trim())
+      .filter((u) => /^https:\/\/res\.cloudinary\.com\//.test(u))
+      .slice(0, 3);
+    if (!String(documentType || "").trim() || !documents.length) {
+      return res.status(400).send({
+        status: "ERROR",
+        message: "Adjunta la factura o los documentos de propiedad",
+      });
+    }
     await Burned.create({
+      type: type === "vehiculo" ? "vehiculo" : "tecnologia",
+      documentType: String(documentType).trim().slice(0, 80),
+      documents,
       category,
       name,
       description,
@@ -58,7 +74,7 @@ const getAll = async (req, res) => {
 
 const getAllAdmin = async (req, res) => {
   try {
-    const burned = await Burned.find().populate("category", {
+    const burned = await Burned.find().select("+documents").populate("category", {
       createdAt: 0,
       updatedAt: 0,
     });
@@ -102,7 +118,9 @@ const getOneAdmin = async (req, res) => {
     const { id } = req.params;
     const burned = await Burned.findOne({
       _id: id,
-    }).populate("category", { createdAt: 0, updatedAt: 0 });
+    })
+      .select("+documents")
+      .populate("category", { createdAt: 0, updatedAt: 0 });
     res.send({
       status: "OK",
       data: burned,

@@ -19,7 +19,12 @@ const burnerSchema = new Schema(
     whatsapp: { type: String, required: true },
     stateFunctional: { type: Number, required: true },
     stateFisico: { type: Number, required: true },
-    usageTime: {type: String, require: true}
+    usageTime: {type: String, require: true},
+    // Factura o documentos de propiedad. Solo los ve el administrador:
+    // select:false los deja fuera de todas las consultas salvo que se pidan.
+    type: { type: String, enum: ["tecnologia", "vehiculo"], default: "tecnologia" },
+    documentType: { type: String, default: "" },
+    documents: { type: [String], default: [], select: false },
   },
   {
     timestamps: true,

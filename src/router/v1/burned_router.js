@@ -11,7 +11,7 @@ const router = express.Router();
 
 router.post(
   "/create",
-  //[checkIfAuthenticated, checkIfAdmin],
+  [checkIfAuthenticated, checkIfAdmin],
   [
     body("category").not().isEmpty().withMessage("category field is required"),
     body("name").not().isEmpty().withMessage("name field is required"),
