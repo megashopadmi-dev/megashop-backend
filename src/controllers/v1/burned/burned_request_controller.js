@@ -29,6 +29,8 @@ const createRequest = async (req, res) => {
     const price = Number(b.price);
     const photos = cloudinaryUrls(b.photos, MAX_PHOTOS);
     const documents = cloudinaryUrls(b.documents, MAX_DOCUMENTS);
+    const sellerFunctional = Math.round(Number(b.stateFunctional));
+    const sellerFisico = Math.round(Number(b.stateFisico));
 
     const errors = [];
     if (!TYPES.includes(type)) errors.push("Elige si es tecnología o vehículo");
@@ -36,6 +38,8 @@ const createRequest = async (req, res) => {
     if (!text(b.usageTime)) errors.push("Indica el tiempo de uso");
     if (!Number.isFinite(price) || price <= 0) errors.push("Indica un precio válido");
     if (!text(b.description, 2000)) errors.push("Describe el producto");
+    if (!(sellerFunctional >= 1 && sellerFunctional <= 10)) errors.push("Califica el estado funcional del 1 al 10");
+    if (!(sellerFisico >= 1 && sellerFisico <= 10)) errors.push("Califica el estado físico del 1 al 10");
     if (!text(b.sellerName)) errors.push("Escribe tu nombre");
     if (!/^\+?\d{7,15}$/.test(text(b.whatsapp, 20).replace(/[\s-]/g, ""))) errors.push("Escribe un WhatsApp válido");
     if (!photos.length) errors.push("Sube al menos una foto del producto");
@@ -67,6 +71,8 @@ const createRequest = async (req, res) => {
       usageTime: text(b.usageTime, 80),
       price: Math.round(price * 100) / 100,
       description: text(b.description, 2000),
+      stateFunctional: sellerFunctional,
+      stateFisico: sellerFisico,
       photos,
       documentType: text(b.documentType, 80),
       documents,
@@ -97,7 +103,7 @@ const createRequest = async (req, res) => {
 const getMyRequests = async (req, res) => {
   try {
     const data = await BurnedRequest.find({ uid: req.user.uid })
-      .select("title type price state adminNote createdAt photos")
+      .select("title type price state adminNote createdAt photos stateFunctional stateFisico")
       .sort({ createdAt: -1 })
       .limit(20);
     return res.send({ status: "OK", data });
@@ -162,8 +168,9 @@ const publishRequest = async (req, res) => {
 
     const b = req.body || {};
     const score = (v) => Math.round(Number(v));
-    const stateFisico = score(b.stateFisico);
-    const stateFunctional = score(b.stateFunctional);
+    // Si el administrador no ajusta la calificación, se usa la del vendedor
+    const stateFisico = score(b.stateFisico != null ? b.stateFisico : request.stateFisico);
+    const stateFunctional = score(b.stateFunctional != null ? b.stateFunctional : request.stateFunctional);
     const price = Number(b.price != null ? b.price : request.price);
     const image = text(b.image, 500) || request.photos[0];
     const whatsapp = text(b.whatsapp || request.whatsapp, 20).replace(/\D/g, "").replace(/^593/, "").replace(/^0/, "");

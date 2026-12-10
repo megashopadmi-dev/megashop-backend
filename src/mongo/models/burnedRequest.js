@@ -18,6 +18,9 @@ const burnedRequestSchema = new Schema(
     usageTime: { type: String, required: true },
     price: { type: Number, required: true },
     description: { type: String, required: true },
+    // Autocalificación del vendedor (1 a 10); el administrador la verifica
+    stateFunctional: { type: Number, min: 1, max: 10, default: null },
+    stateFisico: { type: Number, min: 1, max: 10, default: null },
     photos: { type: [String], default: [] },
     documentType: { type: String, required: true },
     documents: { type: [String], default: [] },
