@@ -5,17 +5,9 @@ const ejs = require("ejs");
 const shortUrl = require("node-url-shortener");
 const { validationResult } = require("express-validator");
 const axios = require("axios");
-const nodemailer = require("nodemailer");
 
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: "megashopecuador@gmail.com",
-    pass: "xfafdmrzeznpfsne",
-  },
-});
+// Correos por la API de Brevo (Render gratis bloquea SMTP): ver libs/mailer.js
+const transporter = require("../../../libs/mailer");
 
 const registerUser = async (req, res) => {
   try {
@@ -83,17 +75,23 @@ const registerUser = async (req, res) => {
               ,
               function (error, info) {
                 if (error) {
-                  console.log(objEmail)
-                  console.log("error:", error);
-                  return res.status(500).json({ message: error.message });
-                } else {
-                  console.log("info:", info);
-                  res.send({
+                  // La cuenta ya quedó creada: no se devuelve error para que
+                  // el usuario no intente registrarse otra vez con el mismo correo
+                  console.log("Registro: no se envió la verificación:", error.message);
+                  return res.send({
                     status: "OK",
+                    emailSent: false,
                     message:
-                      "Gracias por registrarte, por favor verifique su correo electrónico",
+                      "Tu cuenta fue creada, pero no pudimos enviar el correo de verificación. Puedes solicitarlo de nuevo más tarde.",
                   });
                 }
+                console.log("info:", info);
+                res.send({
+                  status: "OK",
+                  emailSent: true,
+                  message:
+                    "Gracias por registrarte, por favor verifique su correo electrónico",
+                });
               }
             );
           }

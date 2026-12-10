@@ -11,18 +11,9 @@ const path = require("path");
 const ejs = require("ejs");
 const generator = require("generate-password");
 const QRCode = require("qrcode");
-const nodemailer = require("nodemailer");
 
-// Create a test account or replace with real credentials.
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: "megashopecuador@gmail.com",
-    pass: "xfafdmrzeznpfsne",
-  },
-});
+// Correos por la API de Brevo (Render gratis bloquea SMTP): ver libs/mailer.js
+const transporter = require("../../../libs/mailer");
 
 const user = async (req, res) => {
   try {
