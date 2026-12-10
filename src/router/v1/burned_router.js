@@ -1,6 +1,7 @@
 const express = require("express");
 const { check, body } = require("express-validator");
 const burnedController = require("../../controllers/v1/burned/burned_controller");
+const burnedRequestController = require("../../controllers/v1/burned/burned_request_controller");
 const {
   checkIfAuthenticated,
   checkIfAdmin,
@@ -25,6 +26,16 @@ router.post(
   ],
   burnedController.createBurned
 );
+// Solicitudes de personas que quieren vender su seminuevo (revisión previa)
+router.post("/request", [checkIfAuthenticated], burnedRequestController.createRequest);
+router.get("/requests/mine", [checkIfAuthenticated], burnedRequestController.getMyRequests);
+router.get("/requests", [checkIfAuthenticated, checkIfAdmin], burnedRequestController.getAllRequests);
+router.put(
+  "/requests/:id/state",
+  [checkIfAuthenticated, checkIfAdmin],
+  burnedRequestController.updateRequestState
+);
+
 router.get("/getAll", burnedController.getAll);
 router.get(
   "/getAllAdmin",
