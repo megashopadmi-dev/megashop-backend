@@ -341,8 +341,32 @@ const updatePassword = async (req, res) => {
   }
 };
 
+// Renueva el idToken de Firebase (dura 1 hora) con el refreshToken del login.
+// Responde con la misma forma que el login: { data: { idToken, refreshToken } }
+const refreshToken = async (req, res) => {
+  try {
+    const token = req.body && req.body.refreshToken;
+    if (!token) {
+      return res.status(400).send({ message: "Falta el refreshToken" });
+    }
+    const response = await axios.post(
+      `https://securetoken.googleapis.com/v1/token?key=${process.env.FIREBASE_API_KEY}`,
+      { grant_type: "refresh_token", refresh_token: token }
+    );
+    const { id_token, refresh_token, expires_in } = response.data;
+    res.send({
+      status: "OK",
+      data: { idToken: id_token, refreshToken: refresh_token, expiresIn: expires_in },
+    });
+  } catch (error) {
+    console.log("Error refresh: ", error.response ? error.response.data : error.message);
+    return res.status(401).send({ message: "La sesión expiró, vuelve a iniciar sesión" });
+  }
+};
+
 module.exports = {
   loginUser,
+  refreshToken,
   registerUser,
   restartPassword,
   updatePassword,
