@@ -139,7 +139,7 @@ const createOrder = async (req, res) => {
           total = total + product.total;
         });
 
-        const diferencia = total / 1.12;
+        const diferencia = total / 1.15;
         const iva = (total - diferencia).toFixed(2);
         const subTotal = (total - iva).toFixed(2);
         const idOrder = "#MG-" + new Date().getTime(); // #MG-56771272772
@@ -195,7 +195,7 @@ const createOrder = async (req, res) => {
           total = total + product.total;
         });
 
-        const diferencia = total / 1.12;
+        const diferencia = total / 1.15;
         const iva = (total - diferencia).toFixed(2);
         const subTotal = (total - iva).toFixed(2);
         const idOrder = "#MG-" + new Date().getTime(); // #MG-56771272772
@@ -256,7 +256,7 @@ const createOrder = async (req, res) => {
         listProducts.map((product) => {
           total = total + product.total;
         });
-        const diferencia = total / 1.12;
+        const diferencia = total / 1.15;
         const iva = (total - diferencia).toFixed(2);
         const subTotal = (total - iva).toFixed(2);
         const idOrder = "#MG-" + new Date().getTime(); // #MG-56771272772
