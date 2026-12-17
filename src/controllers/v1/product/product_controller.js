@@ -342,12 +342,17 @@ const searchProductByQuery = async (req, res) => {
       customLabels: myCustomLabels,
     };
 
-    console.log(req.params.query);
-    const queryProduct = req.params.query;
+    // Texto literal (sin caracteres especiales de regex) y limitado
+    const queryProduct = String(req.params.query || "").trim().slice(0, 60);
+    const pattern = new RegExp(
+      queryProduct.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i"
+    );
     const product = await Product.paginate(
       {
-        name: { $regex: ".*" + queryProduct + ".*", $options: "i" },
+        $or: [{ name: pattern }, { brand: pattern }],
         state: true,
+        available: { $ne: false },
       },
       options
     );
