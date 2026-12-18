@@ -89,7 +89,91 @@ const deleteLocation = async (req, res) => {
   }
 };
 
+// El administrador gestiona las ubicaciones de cualquier aliado.
+const createLocationAdmin = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { id } = req.params;
+    const { latitude, longitude, mainStreet } = req.body;
+    if (!(await Allies.exists({ _id: id }))) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Aliado no encontrado" });
+    }
+    const location = await Location.create({
+      allies: id,
+      latitude,
+      longitude,
+      mainStreet,
+    });
+    await Allies.updateOne({ _id: id }, { $push: { location: location._id } });
+    res.send({ status: "OK", message: "Ubicación agregada", data: location });
+  } catch (error) {
+    console.log("error: ", error);
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al agregar la ubicación" });
+  }
+};
+
+const updateLocationAdmin = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const { latitude, longitude, mainStreet } = req.body;
+    const location = await Location.findByIdAndUpdate(
+      req.params.id,
+      { latitude, longitude, mainStreet },
+      { new: true, runValidators: true }
+    );
+    if (!location) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Ubicación no encontrada" });
+    }
+    res.send({ status: "OK", message: "Ubicación actualizada", data: location });
+  } catch (error) {
+    console.log("error: ", error);
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al actualizar la ubicación" });
+  }
+};
+
+const deleteLocationAdmin = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const location = await Location.findByIdAndDelete(req.params.id);
+    if (!location) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Ubicación no encontrada" });
+    }
+    await Allies.updateOne(
+      { _id: location.allies },
+      { $pull: { location: location._id } }
+    );
+    res.send({ status: "OK", message: "Ubicación eliminada" });
+  } catch (error) {
+    console.log("error: ", error);
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al eliminar la ubicación" });
+  }
+};
+
 module.exports = {
+  createLocationAdmin,
+  updateLocationAdmin,
+  deleteLocationAdmin,
   createLocation,
   updateLocation,
   deleteLocation,

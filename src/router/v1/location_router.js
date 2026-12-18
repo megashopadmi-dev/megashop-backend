@@ -1,8 +1,9 @@
 const express = require("express");
 const locationController = require("../../controllers/v1/location/location_controller");
-const { check, body } = require("express-validator");
+const { param, body } = require("express-validator");
 const {
   checkIfAuthenticated,
+  checkIfAdmin,
   checkIfAliado,
 } = require("../../middlewares/auth");
 
@@ -46,6 +47,44 @@ router.put(
   "/delete",
   [checkIfAuthenticated, checkIfAliado],
   locationController.deleteLocation
+);
+
+const validId = param("id").isMongoId().withMessage("Identificador no válido");
+const validLocation = [
+  body("latitude")
+    .isFloat({ min: -90, max: 90 })
+    .withMessage("La latitud no es válida")
+    .toFloat(),
+  body("longitude")
+    .isFloat({ min: -180, max: 180 })
+    .withMessage("La longitud no es válida")
+    .toFloat(),
+  body("mainStreet")
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 200 })
+    .withMessage("Ingrese la dirección o referencia"),
+];
+
+router.post(
+  "/createAdmin/:id",
+  [checkIfAuthenticated, checkIfAdmin],
+  [validId, ...validLocation],
+  locationController.createLocationAdmin
+);
+
+router.put(
+  "/updateAdmin/:id",
+  [checkIfAuthenticated, checkIfAdmin],
+  [validId, ...validLocation],
+  locationController.updateLocationAdmin
+);
+
+router.delete(
+  "/deleteAdmin/:id",
+  [checkIfAuthenticated, checkIfAdmin],
+  [validId],
+  locationController.deleteLocationAdmin
 );
 
 module.exports = router;
