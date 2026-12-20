@@ -421,13 +421,22 @@ const updateOrder = async (req, res) => {
 
 const deleteOrder = async (req, res) => {
   try {
-    const { idOrder } = req.params;
-    const order = await Order.deleteOne({
-      _id: idOrder,
-    });
-    res.send({ status: "OK", message: "Order saccessfull deteled" });
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    const order = await Order.findByIdAndDelete(req.params.id);
+    if (!order) {
+      return res
+        .status(404)
+        .send({ status: "ERROR", message: "Pedido no encontrado" });
+    }
+    res.send({ status: "OK", message: "Pedido eliminado" });
   } catch (error) {
-    res.status(500).send({ status: "ERROR", message: "Error deleting order" });
+    console.log("error: ", error);
+    res
+      .status(500)
+      .send({ status: "ERROR", message: "Error al eliminar el pedido" });
   }
 };
 
