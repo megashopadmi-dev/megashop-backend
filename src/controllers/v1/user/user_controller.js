@@ -10,7 +10,7 @@ const axios = require("axios");
 const path = require("path");
 const ejs = require("ejs");
 const generator = require("generate-password");
-const { profileQr } = require("../../../libs/qr");
+const { profileQr, establishmentQr } = require("../../../libs/qr");
 
 // Correos por la API de Brevo (Render gratis bloquea SMTP): ver libs/mailer.js
 const transporter = require("../../../libs/mailer");
@@ -569,7 +569,13 @@ const getOneUser = async (req, res) => {
       _id: id,
     });
     // El QR guardado puede faltar o apuntar a un dominio anterior de la tienda
-    if (user) user.qr = await profileQr(user.uid);
+    if (user && user.role === "aliado") {
+      // El del aliado lleva a su establecimiento; sin establecimiento no hay QR
+      const establishment = await Allies.findOne({ user: user._id }, "_id");
+      user.qr = establishment ? await establishmentQr(establishment._id) : "";
+    } else if (user) {
+      user.qr = await profileQr(user.uid);
+    }
     res.send({
       status: "OK user found",
       data: user,

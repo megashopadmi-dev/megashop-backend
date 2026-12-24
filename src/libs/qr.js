@@ -8,12 +8,14 @@ const SITE_URL = (process.env.SITE_URL || "https://megashop.it.com").replace(
 
 const profileUrl = (uid) => `${SITE_URL}/profile/${uid}`;
 
-// QR (PNG en data URL) del perfil público de un usuario
-const profileQr = (uid) =>
-  QRCode.toDataURL(profileUrl(uid), {
-    errorCorrectionLevel: "M",
-    margin: 2,
-    width: 600,
-  });
+// Página pública del establecimiento de un aliado
+const establishmentUrl = (id) => `${SITE_URL}/affiliates/product/${id}`;
 
-module.exports = { profileUrl, profileQr };
+// PNG en data URL
+const toQr = (url) =>
+  QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 2, width: 600 });
+
+const profileQr = (uid) => toQr(profileUrl(uid));
+const establishmentQr = (id) => toQr(establishmentUrl(id));
+
+module.exports = { profileQr, establishmentQr };
