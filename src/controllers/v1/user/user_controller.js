@@ -10,7 +10,7 @@ const axios = require("axios");
 const path = require("path");
 const ejs = require("ejs");
 const generator = require("generate-password");
-const QRCode = require("qrcode");
+const { profileQr } = require("../../../libs/qr");
 
 // Correos por la API de Brevo (Render gratis bloquea SMTP): ver libs/mailer.js
 const transporter = require("../../../libs/mailer");
@@ -106,10 +106,7 @@ const createAliado = async (req, res) => {
     });
     await admin.auth().setCustomUserClaims(record.uid, { aliado: true });
 
-    const qr = await QRCode.toDataURL(
-      `https://megashop.click/profile/${record.uid}`,
-      { errorCorrectionLevel: "M", margin: 1 }
-    );
+    const qr = await profileQr(record.uid);
 
     userDB = await User.create({
       uid: record.uid,
@@ -217,18 +214,7 @@ const createUser = async (req, res) => {
         .setCustomUserClaims(partnerRecord.uid, { partner: true });
 
       // Generate qr code
-      const optsQr = {
-        errorCorrectionLevel: "M",
-        type: "terminal",
-        quality: 0.95,
-        margin: 1,
-        with: 1000,
-      };
-
-      const qrGenerate = await QRCode.toDataURL(
-        `https://megashop.click/profile/${partnerRecord.uid}`,
-        optsQr
-      );
+      const qrGenerate = await profileQr(partnerRecord.uid);
       // Create User DB
       const userDB = await User.create({
         uid: partnerRecord.uid,
@@ -311,18 +297,7 @@ const createUser = async (req, res) => {
       await admin.auth().setCustomUserClaims(vipRecord.uid, { vip: true });
 
       // Generate qr code
-      const optsQr = {
-        errorCorrectionLevel: "M",
-        type: "terminal",
-        quality: 0.95,
-        margin: 1,
-        with: 1000,
-      };
-
-      const qrGenerate = await QRCode.toDataURL(
-        `https://megashop.click/profile/${vipRecord.uid}`,
-        optsQr
-      );
+      const qrGenerate = await profileQr(vipRecord.uid);
 
       // Create User DB
       const userDB = await User.create({
@@ -410,18 +385,7 @@ const createUser = async (req, res) => {
         .setCustomUserClaims(dealerRecord.uid, { distribuidor: true });
 
       // Generate qr code
-      const optsQr = {
-        errorCorrectionLevel: "M",
-        type: "terminal",
-        quality: 0.95,
-        margin: 1,
-        with: 1000,
-      };
-
-      const qrGenerate = await QRCode.toDataURL(
-        `https://megashop.click/profile/${dealerRecord.uid}`,
-        optsQr
-      );
+      const qrGenerate = await profileQr(dealerRecord.uid);
 
       // Create User DB
       const userDB = await User.create({
@@ -604,6 +568,8 @@ const getOneUser = async (req, res) => {
     const user = await User.findOne({
       _id: id,
     });
+    // El QR guardado puede faltar o apuntar a un dominio anterior de la tienda
+    if (user) user.qr = await profileQr(user.uid);
     res.send({
       status: "OK user found",
       data: user,
